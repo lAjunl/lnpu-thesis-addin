@@ -63,6 +63,8 @@ jobs:
         with:
           name: 论文格式助手 ${{ github.ref_name }}
           body_path: release/RELEASE_NOTES.md
-          # 中文文件名在这里交给 Node glob 处理，避免 PowerShell 传给 gh 时丢字
+          # 资产名统一 ASCII（见 build/make_release.py 的说明）
           files: release/*.zip
           fail_on_unmatched_files: true
+          # 同一个 tag 重跑时覆盖旧资产，保证可重复执行
+          overwrite_files: true
