@@ -11,7 +11,9 @@ from detect import __version__          # noqa: E402
 
 OUT = ROOT / "release"
 OUT.mkdir(exist_ok=True)
-zip_path = OUT / f"论文格式助手-v{__version__}.zip"
+# 资产名用 ASCII：PowerShell / gh 在 Windows 上会把中文文件名传给 GitHub 时丢字
+# （实测 v1.1.6 首次自动发版变成了 "-v1.1.6.zip"）。Release 标题与说明仍是中文。
+zip_path = OUT / f"thesis-formatter-v{__version__}.zip"
 
 # 清空旧的exe目录副本
 stage = OUT / "_stage"

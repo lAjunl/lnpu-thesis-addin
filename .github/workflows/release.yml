@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "要发布的 tag（例如 v1.1.6）"
+        description: "要发布的 tag（例如 v1.1.7）"
         required: true
 
 permissions:
@@ -55,28 +55,14 @@ jobs:
       - name: 生成绿色版 zip
         run: python build/make_release.py
 
+      - name: 生成 Release 说明
+        run: python build/release_notes.py
+
       - name: 发布 GitHub Release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          $ver = python -c "import detect; print(detect.__version__)"
-          $tag = "v$ver"
-          $zip = "release/论文格式助手-$tag.zip"
-          if (-not (Test-Path $zip)) { throw "找不到 $zip" }
-          $notesFile = "release/RELEASE_NOTES.md"
-          # 取 CHANGELOG 中当前版本的一节作为 Release 说明
-          $cl = Get-Content CHANGELOG.md -Raw
-          $pattern = "(?s)##\s*$tag\b(.*?)(?=\r?\n---\r?\n|\z)"
-          if ($cl -match $pattern) {
-            "## 本次更新（$tag）`n" + $Matches[1].Trim() | Set-Content $notesFile -Encoding utf8
-          } else {
-            "## $tag`n`n详见 CHANGELOG.md" | Set-Content $notesFile -Encoding utf8
-          }
-          gh release view $tag 2>$null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag $zip --clobber
-            gh release edit $tag --notes-file $notesFile
-          } else {
-            gh release create $tag $zip --title "论文格式助手 $tag" --notes-file $notesFile
-          }
+        uses: softprops/action-gh-release@v2
+        with:
+          name: 论文格式助手 ${{ github.ref_name }}
+          body_path: release/RELEASE_NOTES.md
+          # 中文文件名在这里交给 Node glob 处理，避免 PowerShell 传给 gh 时丢字
+          files: release/*.zip
+          fail_on_unmatched_files: true
