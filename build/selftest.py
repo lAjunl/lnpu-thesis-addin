@@ -1470,6 +1470,49 @@ def main() -> int:
           len(_frags0) >= 2 and _frags0[0][1] is True and _frags0[-1][1] is False,
           repr(_frags0))
 
+    # ---- 英文期刊稿：作者行识别为 meta，冒号结尾的引出句不占标题 ----
+    from detect.classify import _looks_like_author_line as _author_line
+    check("作者行识别：Yu Caoa / 多作者 / 中文姓名都认，单词行不认",
+          _author_line("Yu Caoa") and _author_line("Yu Cao, Wei Zhang")
+          and _author_line("张三，李四")
+          and not _author_line("Introduction")
+          and not _author_line("Synchronize Equation 1 with Equation 2, and the results are as follows:"),
+          "")
+
+    _en_doc = Document()
+    _en_doc.add_paragraph("Thermo-Mechanical Coupling Study of Flexible Risers")
+    _en_doc.add_paragraph("Yu Caoa")
+    _en_doc.add_paragraph("College of Oil and Gas Engineering, Liaoning Petrochemical University, CEP 11300")
+    _en_doc.add_paragraph("Abstract")
+    _en_doc.add_paragraph("Non-bonded flexible risers are widely used in deepwater oil and gas development.")
+    _en_doc.add_paragraph("Keywords: flexible riser; coupling; creep")
+    _en_doc.add_paragraph("1 Introduction")
+    _en_doc.add_paragraph("Synchronize Equation 1 with Equation 2, and the results are as follows:")
+    _en_doc.add_paragraph("At any point in the riser, the following condition must be satisfied:")
+    _en_ana = analyze(_en_doc, "en.docx")
+    _role = {d.index: d.role for d in _en_ana.detections}
+    check("英文稿：标题后的纯作者行识别为 meta（不再猜成标题）",
+          _role.get(1) == "meta" and _role.get(2) == "meta",
+          f"p1={_role.get(1)} p2={_role.get(2)}")
+    check("英文稿：冒号结尾的引出句按正文处理（不占章号）",
+          _role.get(7) == "body" and _role.get(8) == "body",
+          f"p7={_role.get(7)} p8={_role.get(8)}")
+
+    # _fit 定时器在 Ribbon 重建后不应再抛 RuntimeError
+    try:
+        win.settings.set_profile("thesis")
+        win._rebuild_ribbon()
+        app.processEvents()
+        import time as _t
+        _t.sleep(0.15)
+        app.processEvents()
+        _fit_ok = True
+        _fit_err = ""
+    except RuntimeError as _e:      # noqa: BLE001
+        _fit_ok = False
+        _fit_err = str(_e)
+    check("切换论文形态后重建 Ribbon 不再抛 RuntimeError", _fit_ok, _fit_err)
+
     print("\n" + ("全部通过" if not FAIL else f"失败 {len(FAIL)} 项: {FAIL}"))
     win.close()
     return 1 if FAIL else 0

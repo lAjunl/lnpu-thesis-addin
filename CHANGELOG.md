@@ -4,6 +4,22 @@
 
 ---
 
+## v1.1.6（2026-12-04）
+
+### 开源工程化
+- 新增 `requirements.txt`（锁定运行与打包依赖）与 `LICENSE`（MIT）
+- 新增 GitHub Actions：`CI` 在每次 push / PR 到 `main` 时跑全量回归自测并校验版本号一致性；`Release` 在推送 `v*` tag 后自动打包 exe、生成绿色版 zip 并发布 GitHub Release
+- `release/` 移出版本控制（zip 只作为 Release 附件），避免仓库被 49 MB/版的安装包撑大
+
+### 识别改进
+- **英文期刊稿作者行识别**：题目正下方的纯作者行（`Yu Caoa` / `Yu Cao, Wei Zhang` / `张三，李四`）识别为「作者信息」，不再被猜成标题
+- **冒号结尾的引出句不再当标题**：`…as follows:` / `…must be satisfied:` 这类引出公式/列表的句子按正文处理，不占章号
+
+### 缺陷修复
+- 修复切换「期刊论文 / 学位论文」时，Ribbon 延迟尺寸回调访问已销毁控件抛 `RuntimeError: Internal C++ object already deleted` 的问题
+
+---
+
 ## v1.1.5（2026-11-26）
 
 ### 缺陷修复

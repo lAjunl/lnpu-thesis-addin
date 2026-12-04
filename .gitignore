@@ -8,6 +8,9 @@ __pycache__/
 dist/
 build/lnpu/
 
+# 发布包：zip 只作为 GitHub Release 附件，不进 Git 历史（否则仓库会被撑到几百 MB）
+release/
+
 # 系统
 .DS_Store
 Thumbs.db

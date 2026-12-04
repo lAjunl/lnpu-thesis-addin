@@ -629,6 +629,43 @@ def _looks_like_meta(text: str) -> bool:
     return text.count(",") >= 2 and not re.match(r"^\s*\d", text)
 
 
+_RE_LATIN_NAME_WORD = re.compile(r"^[A-Z][A-Za-z'’\-\.]*$")
+_RE_SCRIPT_MARK = re.compile(r"[0-9*∗†‡,，;；、]+")
+
+
+def _looks_like_author_line(text: str) -> bool:
+    """题目正下方的纯作者行（无 "Authors:" 前缀）：`Yu Caoa` / `Yu Cao, Wei Zhang` / `张三，李四`。
+
+    期刊论文常见「标题 / 作者 / 单位」三行，作者行既没有单位词也没有编号，
+    旧规则会把它猜成无层级标题（实测 曹宇.docx 第 1 段 `Yu Caoa` → heading）。
+    这里只认「短、无句末标点、每段是 2~4 个首字母大写的拉丁词或 2~5 个汉字」的行，
+    单词行（Introduction / Abstract…）不会被误认。
+    """
+    t = (text or "").strip()
+    if not t or len(t) > 90:
+        return False
+    if re.match(r"^\s*\d", t):
+        return False
+    if t[-1] in "。．.；;！!？?：:":
+        return False
+    if _META_HINT.search(t):
+        return False                # 已含单位词，交给 _looks_like_meta
+    parts = [p.strip() for p in re.split(r"[,，;；、]", t) if p.strip()]
+    if not parts or len(parts) > 12:
+        return False
+    for p in parts:
+        cjk = re.findall(r"[一-鿿]", p)
+        if cjk:
+            if not (2 <= len(cjk) <= 5 and len(p) <= len(cjk) + 3):
+                return False
+            continue
+        words = [w for w in _RE_SCRIPT_MARK.sub(" ", p).split() if w]
+        if not (2 <= len(words) <= 4) or not all(
+                _RE_LATIN_NAME_WORD.match(w) for w in words):
+            return False
+    return True
+
+
 def _mark_cover_meta(out: list["Detection"], feats: list[ParaFeatures],
                      limit: int = 8) -> None:
     """题目之后、摘要/关键词/第一个章节标题之前的信息行 → meta。
@@ -662,8 +699,11 @@ def _mark_cover_meta(out: list["Detection"], feats: list[ParaFeatures],
                                ["题目之后的作者/单位信息行"])
             continue
         if is_heading_role(d.role):
-            # 已经被猜成标题的作者行：带编号的是真标题，否则按元数据处理
-            if re.match(r"^\s*\d", f.text) or not _looks_like_meta(f.text):
+            # 已经被猜成标题的作者行：带编号的是真标题，否则按元数据处理。
+            # 纯作者行（"Yu Caoa"）没有单位词也没有编号，用 _looks_like_author_line 兜住。
+            if re.match(r"^\s*\d", f.text):
+                break
+            if not (_looks_like_meta(f.text) or _looks_like_author_line(f.text)):
                 break
             out[j] = Detection(d.index, "meta", 0.6,
                                ["题目之后的作者/单位信息行"])

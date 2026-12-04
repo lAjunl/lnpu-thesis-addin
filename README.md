@@ -363,6 +363,10 @@ A：`%APPDATA%\论文格式助手\schemes\*.json`。在「格式方案」面板�
 ## 构建与二次开发
 
 ```bash
+# 安装依赖（Python 3.13）
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -r requirements.txt
+
 # 运行界面
 .venv/Scripts/python.exe -m detect.ui.app
 
@@ -373,7 +377,20 @@ QT_QPA_PLATFORM=offscreen .venv/Scripts/python.exe build/selftest.py <docx>
 .venv/Scripts/python.exe -m PyInstaller --noconfirm --clean lnpu.spec
 ```
 
-环境：Python 3.13 / python-docx 1.2 / PySide6 6.12 / pywin32 / Pillow。
+环境：Python 3.13 / python-docx 1.2 / PySide6 6.12 / pywin32 / Pillow（版本见 `requirements.txt`）。
+
+### 持续集成与发版
+
+| 工作流 | 触发 | 内容 |
+|---|---|---|
+| `CI` | push / PR 到 `main` | 安装依赖 → 校验版本号一致性 → 全量回归自测 |
+| `Release` | 推送 `v*` tag | 自测 → PyInstaller 打包 → 生成绿色版 zip → 发布 GitHub Release |
+
+发新版只需：改 `detect/__init__.py` 与 `build/version.txt` 的版本号 → 更新 `CHANGELOG.md`
+→ 提交并推送 → 打 tag（`git tag v1.x.y && git push origin v1.x.y`），其余交给 Actions。
+绿色版 zip 只作为 Release 附件，不提交进仓库（`release/` 已在 `.gitignore` 中）。
+
+许可证：[MIT](LICENSE)。
 
 ```
 detect/

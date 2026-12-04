@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import shiboken6
 from PySide6.QtCore import (QEvent, QEventLoop, Qt, QThread, QTimer,
                               QPoint, QPointF, QRectF)
 from PySide6.QtGui import (QActionGroup, QBrush, QColor, QKeySequence,
@@ -674,10 +675,18 @@ class MainWindow(QMainWindow):
         lay.addWidget(scroll)
 
         def _fit():
-            inner.adjustSize()
-            h = inner.sizeHint().height()
-            if h > 0:
-                scroll.setFixedHeight(h)
+            # 切换论文形态会 setParent(None) + deleteLater() 掉旧 Ribbon，
+            # 但此前排入的两个 singleShot 仍可能触发，访问已销毁的 C++ 对象会抛
+            # RuntimeError（libshiboken: Internal C++ object already deleted）。
+            try:
+                if not shiboken6.isValid(inner) or not shiboken6.isValid(scroll):
+                    return
+                inner.adjustSize()
+                h = inner.sizeHint().height()
+                if h > 0:
+                    scroll.setFixedHeight(h)
+            except RuntimeError:
+                return
 
         QTimer.singleShot(0, _fit)
         QTimer.singleShot(80, _fit)

@@ -678,7 +678,9 @@ def extract_features(doc: Document) -> list[ParaFeatures]:
         elif RE_TAB_ZH.match(text) or RE_TAB_EN.match(text):
             f.starts_fig_tab = "table"
 
-        f.ends_with_punct = bool(text) and text[-1] in "。．.；;！!？?"
+        # 冒号也算「句末标点」：以 "…as follows:" / "…must be satisfied:" 结尾的是
+        # 引出公式/列表的正文句子，不是标题（实测会被猜成标题并占章号）
+        f.ends_with_punct = bool(text) and text[-1] in "。．.；;！!？?：:"
         f.word_count = len(text.split())
 
         out.append(f)

@@ -36,6 +36,9 @@ shutil.copy2(ROOT / "README.md", stage / "README.md")
 changelog = ROOT / "CHANGELOG.md"
 if changelog.is_file():
     shutil.copy2(changelog, stage / "CHANGELOG.md")
+license_file = ROOT / "LICENSE"
+if license_file.is_file():
+    shutil.copy2(license_file, stage / "LICENSE")
 (stage / "docs").mkdir(exist_ok=True)
 shutil.copy2(ROOT / "docs" / "screenshot.png", stage / "docs" / "screenshot.png")
 sample = ROOT / "assets" / "sample-filled.docx"
