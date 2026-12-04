@@ -61,7 +61,9 @@ jobs:
       - name: 发布 GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: 论文格式助手 ${{ github.ref_name }}
+          # workflow_dispatch 时 ref_name 是 main，必须显式给出 tag
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: 论文格式助手 ${{ github.event.inputs.tag || github.ref_name }}
           body_path: release/RELEASE_NOTES.md
           # 资产名统一 ASCII（见 build/make_release.py 的说明）
           files: release/*.zip
