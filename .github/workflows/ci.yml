@@ -11,6 +11,10 @@ jobs:
   selftest:
     name: 回归自测（Windows）
     runs-on: windows-latest
+    env:
+      # Windows runner 默认 cp1252，打印中文会 UnicodeEncodeError
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
     steps:
       - uses: actions/checkout@v4
 
